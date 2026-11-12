@@ -98,7 +98,13 @@ public final class AzureCachePool {
         if (Constants.DEBUG) {
             belongingGroupsByOid.invalidate(oid);
         }
-        return result == null ? Collections.emptyList() : result;
+        if (result == null) {
+            // Do not turn a transient Graph failure into an empty-membership user. The caller's
+            // user-cache loader must fail too, otherwise it would cache that incomplete user's
+            // authorities for its full cache duration even though this group-cache load was skipped.
+            throw new IllegalStateException("Group lookup failed for user " + oid + "; retry authentication");
+        }
+        return result;
     }
 
     public static void invalidateBelongingGroupsByOid(String userId) {
